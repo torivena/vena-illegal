@@ -1,28 +1,22 @@
 local pickedLocations = {}
 
--- Framework imports
 local QBCore = nil
 local ESX = nil
 
--- QBCore import
 if GetResourceState('qb-core') == 'started' then
     QBCore = exports['qb-core']:GetCoreObject()
 end
 
--- ESX import
 if GetResourceState('es_extended') == 'started' then
     ESX = exports['es_extended']:getSharedObject()
 end
 
--- Item verme fonksiyonu
 function GiveRandomItem(source)
     local item = Config.Items[math.random(#Config.Items)]
     local amount = math.random(item.min, item.max)
     
-    -- Framework kontrolü ve item verme
     local frameworkFound = false
     
-    -- QBCore kontrolü
     if GetResourceState('qb-core') == 'started' and QBCore then
         local Player = QBCore.Functions.GetPlayer(source)
         if Player then
@@ -33,7 +27,6 @@ function GiveRandomItem(source)
         end
     end
     
-    -- ESX kontrolü (QBCore bulunamadıysa)
     if not frameworkFound and GetResourceState('es_extended') == 'started' and ESX then
         local xPlayer = ESX.GetPlayerFromId(source)
         if xPlayer then
@@ -43,7 +36,6 @@ function GiveRandomItem(source)
         end
     end
     
-    -- Framework bulunamadıysa standalone mesaj
     if not frameworkFound then
         TriggerClientEvent('chat:addMessage', source, {
             color = {0, 255, 0},
@@ -53,13 +45,11 @@ function GiveRandomItem(source)
     end
 end
 
--- Ot toplama tamamlandığında
 RegisterNetEvent('vena_weed:pickupComplete')
 AddEventHandler('vena_weed:pickupComplete', function(locationIndex)
     local source = source
-    local currentTime = os.time() * 1000 -- milisaniye cinsinden
+    local currentTime = os.time() * 1000
     
-    -- Eğer bu lokasyon zaten toplanmışsa ve respawn süresi dolmamışsa
     local pickedTime = pickedLocations[locationIndex]
     if pickedTime and (type(pickedTime) == 'number' and (currentTime - pickedTime) < Config.RespawnTime) then
         TriggerClientEvent('chat:addMessage', source, {
@@ -70,17 +60,13 @@ AddEventHandler('vena_weed:pickupComplete', function(locationIndex)
         return
     end
     
-    -- Lokasyonu işaretle
     pickedLocations[locationIndex] = currentTime
     
-    -- Item ver
     GiveRandomItem(source)
     
-    -- Tüm oyunculara senkronize et
     TriggerClientEvent('vena_weed:syncPickup', -1, locationIndex, currentTime)
 end)
 
--- Oyuncu sunucuya girdiğinde mevcut durumu senkronize et
 RegisterNetEvent('vena_weed:requestSync')
 AddEventHandler('vena_weed:requestSync', function()
     local source = source
@@ -89,28 +75,24 @@ AddEventHandler('vena_weed:requestSync', function()
     end
 end)
 
--- Sunucu başladığında
 AddEventHandler('onResourceStart', function(resourceName)
     if GetCurrentResourceName() == resourceName then
-        --('^2[Vena Weed] ^7Ot toplama scripti başlatıldı!')
+        
     end
 end) 
 
 RegisterNetEvent('vena_weed:simpleProcessComplete')
 AddEventHandler('vena_weed:simpleProcessComplete', function()
     local src = source
-    local weedAmount = math.random(2, 3) -- 1 tohumdan 2-3 weed
+    local weedAmount = math.random(2, 3)
     local frameworkFound = false
     
     if GetResourceState('ox_inventory') == 'started' then
-        -- ox-inventory için item kontrolü ve işleme
         local hasItem = exports.ox_inventory:GetItem(src, 'weed_seed', nil, true)
         if hasItem and hasItem >= 1 then
-            -- Tohum sil ve weed ekle
             exports.ox_inventory:RemoveItem(src, 'weed_seed', 1)
             exports.ox_inventory:AddItem(src, 'weed', weedAmount)
             
-            -- Bildirim gönder
             TriggerClientEvent('ox_lib:notify', src, {
                 title = 'Başarılı',
                 description = '1x tohum işlendi! '..weedAmount..'x weed üretildi!',
@@ -127,7 +109,6 @@ AddEventHandler('vena_weed:simpleProcessComplete', function()
     elseif GetResourceState('qb-core') == 'started' then
         local Player = QBCore.Functions.GetPlayer(src)
         if Player then
-            -- Tohum kontrolü ve silme
             if Player.Functions.RemoveItem('weed_seed', 1) then
                 Player.Functions.AddItem('weed', weedAmount)
                 TriggerClientEvent('QBCore:Notify', src, '1x tohum işlendi! '..weedAmount..'x weed üretildi!', 'success')
@@ -152,7 +133,6 @@ AddEventHandler('vena_weed:simpleProcessComplete', function()
     end
     
     if not frameworkFound then
-        -- Standalone test
         TriggerClientEvent('chat:addMessage', src, {
             color = {0, 255, 0},
             multiline = true,
@@ -161,14 +141,12 @@ AddEventHandler('vena_weed:simpleProcessComplete', function()
     end
 end) 
 
--- Weed satma complete event
 RegisterNetEvent('vena_weed:sellComplete')
 AddEventHandler('vena_weed:sellComplete', function()
     local src = source
-    local moneyAmount = math.random(50000, 75000) -- 150-300 arası para
+    local moneyAmount = math.random(50000, 75000)
     local frameworkFound = false
 
-    -- Server tarafında meslek kontrolü
     local hasJob = false
     if GetResourceState('qb-core') == 'started' then
         local Player = QBCore.Functions.GetPlayer(src)
@@ -188,7 +166,6 @@ AddEventHandler('vena_weed:sellComplete', function()
     end
 
     if GetResourceState('ox_inventory') == 'started' then
-        -- ox-inventory logic
         local hasItem = exports.ox_inventory:GetItem(src, 'weed', nil, true)
         if hasItem and hasItem >= 1 then
             exports.ox_inventory:RemoveItem(src, 'weed', 1)
@@ -199,7 +176,6 @@ AddEventHandler('vena_weed:sellComplete', function()
             TriggerClientEvent('ox_lib:notify', src, { title = 'Hata', description = 'Weed yok!', type = 'error' })
         end
     elseif GetResourceState('qb-core') == 'started' then
-        -- QBCore logic
         local Player = QBCore.Functions.GetPlayer(src)
         if Player then
             if Player.Functions.RemoveItem('weed', 1) then
@@ -212,7 +188,6 @@ AddEventHandler('vena_weed:sellComplete', function()
             frameworkFound = true
         end
     elseif GetResourceState('es_extended') == 'started' then
-        -- ESX logic
         local xPlayer = ESX.GetPlayerFromId(src)
         if xPlayer then
             if xPlayer.getInventoryItem('weed').count >= 1 then
